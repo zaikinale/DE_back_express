@@ -8,6 +8,61 @@ const ALLOWED_STATUSES = ['new', 'completed', 'cancelled'];
 
 router.use(authMiddleware);
 
+/**
+ * @swagger
+ * /orders:
+ *   get:
+ *     summary: Получить список заказов (свои для пользователя, все для менеджера/админа)
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Список заказов с данными о товаре и пользователе
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: integer
+ *                     example: 1
+ *                   userId:
+ *                     type: integer
+ *                     example: 2
+ *                   productId:
+ *                     type: integer
+ *                     example: 5
+ *                   quantity:
+ *                     type: integer
+ *                     example: 2
+ *                   totalPrice:
+ *                     type: number
+ *                     example: 1999.98
+ *                   status:
+ *                     type: string
+ *                     enum: [new, completed, cancelled]
+ *                     example: "new"
+ *                   product:
+ *                     type: object
+ *                   user:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                       login:
+ *                         type: string
+ *                       fullName:
+ *                         type: string
+ *                       role:
+ *                         type: string
+ *       401:
+ *         description: Не авторизован
+ *       500:
+ *         description: Ошибка получения заказов
+ */
 router.get('/', async (req, res) => {
   try {
     const where = isManagerOrAdmin(req.user.role) ? {} : { userId: req.user.id };
@@ -27,6 +82,67 @@ router.get('/', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /orders:
+ *   post:
+ *     summary: Создать новый заказ
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - productId
+ *               - quantity
+ *             properties:
+ *               productId:
+ *                 type: integer
+ *                 example: 5
+ *               quantity:
+ *                 type: integer
+ *                 minimum: 1
+ *                 example: 2
+ *     responses:
+ *       201:
+ *         description: Заказ успешно создан
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: integer
+ *                   example: 10
+ *                 userId:
+ *                   type: integer
+ *                   example: 2
+ *                 productId:
+ *                   type: integer
+ *                   example: 5
+ *                 quantity:
+ *                   type: integer
+ *                   example: 2
+ *                 totalPrice:
+ *                   type: number
+ *                   example: 1800
+ *                 status:
+ *                   type: string
+ *                   example: "new"
+ *                 discountPercent:
+ *                   type: number
+ *                   example: 10
+ *       400:
+ *         description: Некорректные данные, товар не найден или недостаточно на складе
+ *       401:
+ *         description: Не авторизован
+ *       500:
+ *         description: Ошибка создания заказа
+ */
 router.post('/', async (req, res) => {
   const { productId, quantity } = req.body;
   const qty = Number(quantity);
@@ -90,6 +206,48 @@ router.post('/', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /orders/{id}:
+ *   patch:
+ *     summary: Изменить статус заказа
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: ID заказа
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 enum: [new, completed, cancelled]
+ *                 example: "completed"
+ *     responses:
+ *       200:
+ *         description: Статус заказа обновлён
+ *       400:
+ *         description: Некорректный статус или заказ уже отменён
+ *       401:
+ *         description: Не авторизован
+ *       403:
+ *         description: Нет доступа к чужому заказу
+ *       404:
+ *         description: Заказ не найден
+ *       500:
+ *         description: Ошибка обновления заказа
+ */
 router.patch('/:id', async (req, res) => {
   const { status } = req.body;
 
@@ -147,6 +305,44 @@ router.patch('/:id', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /orders/{id}:
+ *   delete:
+ *     summary: Удалить заказ (только для администратора)
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: ID заказа
+ *     responses:
+ *       200:
+ *         description: Заказ успешно удалён
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "Заказ удалён"
+ *                 id:
+ *                   type: integer
+ *                   example: 10
+ *       401:
+ *         description: Не авторизован
+ *       403:
+ *         description: Доступ запрещён (требуется роль администратора)
+ *       404:
+ *         description: Заказ не найден
+ *       500:
+ *         description: Ошибка удаления заказа
+ */
 router.delete('/:id', async (req, res) => {
   try {
     if (!isAdmin(req.user.role)) {
@@ -159,9 +355,8 @@ router.delete('/:id', async (req, res) => {
     if (!order) {
       return res.status(404).json({ message: 'Заказ не найден' });
     }
-
-    await order.destroy();
-    res.json({ message: 'Заказ удалён', id: order.id });
+  await order.destroy();
+  res.json({ message: 'Заказ удалён', id: order.id });
   } catch (error) {
     res.status(500).json({ message: 'Ошибка удаления заказа', error: error.message });
   }

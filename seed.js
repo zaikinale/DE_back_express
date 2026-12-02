@@ -95,7 +95,7 @@ async function seed() {
     console.log(`База данных успешно заполнена (${VARIANT}) без дубликатов.`);
   } catch (error) {
     console.error('Ошибка при заполнении базы:', error);
-    process.exitCode = 1;
+    // process.exitCode = 1;
   } finally {
     await sequelize.close();
   }

@@ -9,6 +9,80 @@ const {
 
 const router = express.Router();
 
+/**
+ * @swagger
+ * /products:
+ *   get:
+ *     summary: Получить список товаров с поиском, фильтрацией по категории и сортировкой
+ *     tags: [Products]
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         required: false
+ *         description: Поиск по названию и описанию товара
+ *       - in: query
+ *         name: categoryId
+ *         schema:
+ *           type: integer
+ *         required: false
+ *         description: ID категории для фильтрации
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [price_asc, price_desc]
+ *         required: false
+ *         description: Сортировка по цене (по умолчанию — по ID по возрастанию)
+ *     responses:
+ *       200:
+ *         description: Список товаров с расчётом скидки и итоговой цены
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: integer
+ *                     example: 1
+ *                   name:
+ *                     type: string
+ *                     example: "Смартфон"
+ *                   description:
+ *                     type: string
+ *                     example: "Описание товара"
+ *                   price:
+ *                     type: number
+ *                     example: 1000
+ *                   stock:
+ *                     type: integer
+ *                     example: 15
+ *                   categoryId:
+ *                     type: integer
+ *                     example: 2
+ *                   discountPercent:
+ *                     type: number
+ *                     example: 10
+ *                   finalPrice:
+ *                     type: number
+ *                     example: 900
+ *                   category:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         example: 2
+ *                       name:
+ *                         type: string
+ *                         example: "Электроника"
+ *       400:
+ *         description: Некорректный categoryId
+ *       500:
+ *         description: Ошибка получения товаров
+ */
 router.get('/', async (req, res) => {
     try {
         const { search, categoryId, sort } = req.query;
@@ -66,6 +140,65 @@ router.get('/', async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /products/{id}:
+ *   get:
+ *     summary: Получить один товар по ID
+ *     tags: [Products]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: ID товара
+ *     responses:
+ *       200:
+ *         description: Данные товара со скидкой и итоговой ценой
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: integer
+ *                   example: 1
+ *                 name:
+ *                   type: string
+ *                   example: "Смартфон"
+ *                 description:
+ *                   type: string
+ *                   example: "Описание товара"
+ *                 price:
+ *                   type: number
+ *                   example: 1000
+ *                 stock:
+ *                   type: integer
+ *                   example: 15
+ *                 categoryId:
+ *                   type: integer
+ *                   example: 2
+ *                 discountPercent:
+ *                   type: number
+ *                   example: 10
+ *                 finalPrice:
+ *                   type: number
+ *                   example: 900
+ *                 category:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                       example: 2
+ *                     name:
+ *                       type: string
+ *                       example: "Электроника"
+ *       404:
+ *         description: Товар не найден
+ *       500:
+ *         description: Ошибка получения товара
+ */
 router.get('/:id', async (req, res) => {
     try {
         const product = await Product.findByPk(req.params.id, {
