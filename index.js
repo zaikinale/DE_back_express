@@ -59,24 +59,21 @@ app.use((req, res) => {
 
 async function start() {
   try {
-    console.log('⏳ Шаг 1: Попытка подключения к базе данных...');
     await sequelize.authenticate();
-    console.log('✅ Шаг 1: Подключение к БД успешно.');
+    console.log('Подключение к БД успешно.');
 
-    console.log('⏳ Шаг 2: Синхронизация моделей (sequelize.sync)...');
     await sequelize.sync(); 
-    console.log('✅ Шаг 2: Синхронизация завершена.');
+    console.log('Синхронизация завершена.');
 
-    console.log(`⏳ Шаг 3: Запуск сервера на порту ${PORT}...`);
     app.listen(PORT, () => {
-      console.log(`🚀 Сервер успешно запущен: http://localhost:${PORT}`);
-      console.log(`📄 Swagger UI доступен по адресу: http://localhost:${PORT}/api-docs`);
+      console.log(`Сервер успешно запущен: http://localhost:${PORT}`);
+      console.log(`Swagger UI доступен по адресу: http://localhost:${PORT}/api-docs`);
     });
   } catch (error) {
-    console.error('❌ КРИТИЧЕСКАЯ ОШИБКА ПРИ ЗАПУСКЕ:');
+    console.error('КРИТИЧЕСКАЯ ОШИБКА ПРИ ЗАПУСКЕ:');
     console.error(error.message);
     console.error(error);
-    console.log('⚠️ Процесс остановлен. Изучите ошибку выше.');
+    console.log('Процесс остановлен. Изучите ошибку выше.');
   }
 }
 
